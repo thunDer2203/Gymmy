@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model GymOwner {
+  id           Int      @id @default(autoincrement())
+  name         String
+  gymName      String
+  phone        String?
+  email        String   @unique
+  passwordHash String
+  code         String   @unique
+  members      Member[]
+  plans        Plan[]
+}
+
+model Plan {
+  id           Int          @id @default(autoincrement())
+  gymId        Int
+  gym          GymOwner     @relation(fields: [gymId], references: [id])
+  name         String
+  price        Int
+  durationDays Int
+  isActive     Boolean      @default(true)
+  memberships  Membership[]
+
+  @@index([gymId])
+}
+
+model Member {
+  id          Int          @id @default(autoincrement())
+  gymId       Int
+  gym         GymOwner     @relation(fields: [gymId], references: [id])
+  name        String
+  phone       String?
+  joinedAt    DateTime     @default(now())
+  memberships Membership[]
+  payments    Payment[]
+
+  @@unique([gymId, phone])
+  @@index([gymId])
+}
+
+model Membership {
+  id       Int       @id @default(autoincrement())
+  memberId Int
+  member   Member    @relation(fields: [memberId], references: [id])
+  planId   Int
+  plan     Plan      @relation(fields: [planId], references: [id])
+  startsAt DateTime
+  endsAt   DateTime
+  payment  Payment?
+  isActive Boolean @default(true)
+  @@index([memberId, endsAt])
+}
+
+model Payment {
+  id           Int        @id @default(autoincrement())
+  memberId     Int
+  member       Member     @relation(fields: [memberId], references: [id])
+  membershipId Int        @unique
+  membership   Membership @relation(fields: [membershipId], references: [id])
+  amount       Int
+  method       String?
+  paidAt       DateTime   @default(now())
+}
